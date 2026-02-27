@@ -1,0 +1,2315 @@
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hệ thống trực tuyến Bộ y tế</title>
+    <link rel="icon" type="image/jpeg" href="https://moh.gov.vn/documents/20182/0/ch%E1%BB%89+m%E1%BB%A5c+%281%29.jpg">
+    <style>
+        :root {
+            --bg-color: #b3e5fc;
+            --chat-bg: rgba(255, 255, 255, 0.8);
+            --header-bg: rgba(2, 136, 209, 0.8);
+            --sent-bg: rgba(129, 212, 250, 0.8);
+            --received-bg: rgba(187, 222, 251, 0.8);
+            --input-bg: rgba(179, 229, 252, 0.8);
+            --text-color: rgba(0, 0, 0, 0.8);
+            --border-color: rgba(2, 136, 209, 0.8);
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #263238;
+            --chat-bg: rgba(55, 71, 79, 0.8);
+            --header-bg: rgba(0, 96, 100, 0.8);
+            --sent-bg: rgba(77, 182, 172, 0.8);
+            --received-bg: rgba(120, 144, 156, 0.8);
+            --input-bg: rgba(69, 90, 100, 0.8);
+            --text-color: rgba(255, 255, 255, 0.9);
+            --border-color: rgba(0, 96, 100, 0.8);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-image: radial-gradient(circle, var(--bg-color), var(--border-color));
+        }
+
+        #chat-container {
+            width: 550px;
+            background-color: var(--chat-bg);
+            border-radius: 20px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 5px solid var(--border-color);
+            backdrop-filter: blur(10px);
+        }
+
+        #chat-header {
+            background-color: var(--header-bg);
+            color: white;
+            padding: 15px;
+            text-align: center;
+            border-bottom: 3px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Brand header layout */
+        #chat-header .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        #chat-header .brand img {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            background: #fff;
+        }
+
+        #chat-header .brand .brand-title {
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+        }
+
+        #chat-header .header-center {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+        }
+
+        .online-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.15);
+            font-weight: 700;
+        }
+
+        .online-badge .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #4CAF50;
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.25);
+        }
+
+        #chat-header .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .icon-btn {
+            background-color: rgba(255, 255, 255, 0.15);
+            color: #fff;
+            border: none;
+            padding: 8px 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .icon-btn:hover {
+            background-color: rgba(255, 255, 255, 0.25);
+        }
+
+        #messages {
+            list-style-type: none;
+            margin: 0;
+            padding: 10px;
+            height: 550px;
+            overflow-y: auto;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            padding: 8px 12px;
+            border-radius: 18px;
+            max-width: 70%;
+            word-wrap: break-word;
+            font-size: 16px;
+            position: relative;
+            color: var(--text-color);
+            clear: both;
+        }
+
+        .message-content {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .message.sent {
+            background-color: var(--sent-bg);
+            float: right;
+        }
+
+        .message.received {
+            background-color: var(--received-bg);
+            float: left;
+        }
+
+        .message {
+            transition: filter 0.3s ease;
+            filter: blur(5px);
+            opacity: 0.7;
+        }
+
+        .message:hover,
+        .message.revealed {
+            filter: blur(0);
+            opacity: 1;
+        }
+
+        .no-blur .message {
+            filter: blur(0);
+            opacity: 1;
+        }
+
+        .font-small .message {
+            font-size: 14px;
+        }
+
+        .font-medium .message {
+            font-size: 16px;
+        }
+
+        .font-large .message {
+            font-size: 18px;
+        }
+
+        .message .sender {
+            font-size: 0.8em;
+            color: rgba(51, 51, 51, 0.8);
+            margin-bottom: 4px;
+            font-weight: 700;
+            display: block;
+        }
+
+        .message .timestamp {
+            font-size: 0.7em;
+            color: rgba(102, 102, 102, 0.8);
+            position: absolute;
+            bottom: -15px;
+            right: 10px;
+        }
+
+        .message .status {
+            font-size: 0.7em;
+            position: absolute;
+            bottom: -15px;
+            left: 10px;
+            color: rgba(102, 102, 102, 0.8);
+        }
+
+        .message .status.read {
+            color: #2196F3;
+        }
+
+        .retract-btn {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            background-color: rgba(244, 67, 54, 0.8);
+            border: none;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 12px;
+            display: none;
+            z-index: 10;
+        }
+
+        .message.sent:hover .retract-btn {
+            display: block;
+        }
+
+        /* Typing indicator */
+        .typing-indicator {
+            display: none;
+            padding: 10px 15px;
+            margin: 10px;
+            background-color: var(--received-bg);
+            border-radius: 18px;
+            max-width: 70px;
+            float: left;
+            clear: both;
+        }
+
+        .typing-indicator.active {
+            display: block;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--text-color);
+            opacity: 0.6;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+
+            0%,
+            60%,
+            100% {
+                opacity: 0.3;
+                transform: translateY(0);
+            }
+
+            30% {
+                opacity: 1;
+                transform: translateY(-10px);
+            }
+        }
+
+
+        /* Loading states */
+        .message-loading {
+            opacity: 0.6;
+            position: relative;
+        }
+
+        .message-loading::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 20px;
+            height: 20px;
+            margin: -10px 0 0 -10px;
+            border: 2px solid var(--border-color);
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .image-loading {
+            background-color: rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100px;
+            border-radius: 8px;
+        }
+
+        .image-loading::after {
+            content: 'Đang tải...';
+            color: var(--text-color);
+        }
+
+        /* Error message */
+        .error-message {
+            background-color: rgba(244, 67, 54, 0.1);
+            border: 1px solid rgba(244, 67, 54, 0.5);
+            color: #d32f2f;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 5px 0;
+            font-size: 0.9em;
+        }
+
+        .error-message .retry-btn {
+            background-color: #d32f2f;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: 10px;
+            font-size: 0.85em;
+        }
+
+        /* Image preview area */
+        #image-preview-container {
+            display: none;
+            padding: 8px 10px;
+            background-color: var(--input-bg);
+            backdrop-filter: blur(5px);
+            border-top: 1px solid var(--border-color);
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        #image-preview-container.has-images {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .image-preview-item {
+            position: relative;
+            display: inline-block;
+            width: 70px;
+            height: 70px;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px solid var(--border-color);
+            flex-shrink: 0;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .image-preview-item:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        }
+
+        .image-preview-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .image-preview-remove {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: rgba(244, 67, 54, 0.9);
+            color: white;
+            border: none;
+            font-size: 12px;
+            line-height: 20px;
+            text-align: center;
+            cursor: pointer;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .image-preview-item:hover .image-preview-remove {
+            opacity: 1;
+        }
+
+        .image-preview-label {
+            font-size: 12px;
+            color: var(--text-color);
+            opacity: 0.7;
+            padding: 0 4px;
+            white-space: nowrap;
+        }
+
+        #input-container {
+            display: flex;
+            padding: 10px;
+            background-color: var(--input-bg);
+            backdrop-filter: blur(5px);
+            position: relative;
+        }
+
+        #messageInput {
+            flex-grow: 1;
+            border: 2px solid var(--border-color);
+            padding: 10px;
+            border-radius: 20px;
+            margin-right: 10px;
+            font-size: 16px;
+            backdrop-filter: blur(3px);
+            color: var(--text-color);
+            resize: none;
+            min-height: 40px;
+            max-height: 150px;
+            overflow-y: auto;
+            font-family: inherit;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        #sendButton,
+        #fileButton {
+            background-color: var(--border-color);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 16px;
+            backdrop-filter: blur(3px);
+        }
+
+        #fileButton {
+            background-color: rgba(76, 175, 80, 0.8);
+            margin-right: 10px;
+        }
+
+        #upload-progress-container {
+            position: absolute;
+            bottom: 60px;
+            left: 10px;
+            right: 10px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            padding: 10px;
+            display: none;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        #upload-summary {
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: var(--text-color);
+        }
+
+        .upload-progress-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .upload-progress-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .upload-progress-item span {
+            flex: 1;
+            margin-right: 10px;
+            font-size: 14px;
+        }
+
+        .upload-progress-item .progress-bar {
+            width: 100px;
+            height: 8px;
+            background-color: #ddd;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .upload-progress-item .progress-bar div {
+            height: 100%;
+            background-color: #4CAF50;
+            transition: width 0.3s ease-in-out;
+        }
+
+        #image-popup,
+        #video-popup {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1000;
+            max-width: 90%;
+            max-height: 90%;
+            background-color: rgba(0, 0, 0, 0.8);
+            border-radius: 10px;
+            overflow: hidden;
+            padding: 10px;
+        }
+
+        #image-popup img,
+        #video-popup video {
+            width: 100%;
+            height: auto;
+        }
+
+
+
+        #close-popup {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background-color: rgba(244, 67, 54, 0.8);
+            border: none;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        #login-popup {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 10000;
+        }
+
+        #login-form {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            width: 300px;
+        }
+
+        #login-logo {
+            width: 150px;
+            height: auto;
+            margin-bottom: 20px;
+        }
+
+        #login-form input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+
+        #login-form button {
+            width: 100%;
+            background-color: #0288d1;
+            color: white;
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 700;
+            box-sizing: border-box;
+        }
+
+        #login-form button:hover {
+            background-color: #0277bd;
+        }
+
+        /* Image viewer stage and controls */
+        #image-stage {
+            position: relative;
+            width: 80vw;
+            max-width: 1200px;
+            height: 75vh;
+            overflow: hidden;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            cursor: grab;
+        }
+
+        #image-stage img {
+            user-select: none;
+            -webkit-user-drag: none;
+            will-change: transform;
+            transform-origin: 0 0;
+        }
+
+        .zoom-controls {
+            position: absolute;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 6px 10px;
+            border-radius: 999px;
+            backdrop-filter: blur(4px);
+            z-index: 2;
+        }
+
+        .zoom-controls button {
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            border-radius: 8px;
+            padding: 6px 10px;
+            cursor: pointer;
+            font-weight: 800;
+        }
+
+        /* Ensure close button is always on top */
+        #close-popup {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            z-index: 3;
+        }
+
+        #login-error {
+            color: red;
+            font-size: 14px;
+            display: none;
+        }
+
+        #chat-container {
+            display: none;
+        }
+
+        #notesButton,
+        #deleteButton,
+        #settingsButton {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-left: 10px;
+        }
+
+        #notesButton:hover,
+        #deleteButton:hover,
+        #settingsButton:hover {
+            background-color: #45a049;
+        }
+
+        #notes-popup,
+        #settings-popup {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            width: 80%;
+            max-width: 500px;
+        }
+
+        .notes-content,
+        .settings-content {
+            width: 100%;
+        }
+
+        #noteInput {
+            width: 100%;
+            min-height: 100px;
+            padding: 8px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            resize: vertical;
+        }
+
+        .notes-buttons,
+        .settings-buttons {
+            margin: 10px 0;
+            display: flex;
+            gap: 10px;
+        }
+
+        .notes-buttons button,
+        .settings-buttons button {
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .notes-buttons button:hover,
+        .settings-buttons button:hover {
+            background-color: #45a049;
+        }
+
+        #notes-list {
+            margin-top: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .note-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            margin: 5px 0;
+            background: #f5f5f5;
+            border-radius: 4px;
+        }
+
+        .delete-note {
+            background: none;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            color: #ff4444;
+        }
+
+        .delete-note:hover {
+            color: #cc0000;
+        }
+
+        #emoji-picker {
+            position: absolute;
+            bottom: 60px;
+            right: 10px;
+            z-index: 100;
+            background: var(--chat-bg);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            padding: 0;
+            display: none;
+            width: 320px;
+            max-height: 400px;
+            overflow: hidden;
+            border: 2px solid var(--border-color);
+        }
+
+        .emoji-tabs {
+            display: flex;
+            background: var(--header-bg);
+            border-bottom: 2px solid var(--border-color);
+            padding: 5px;
+            gap: 5px;
+            overflow-x: auto;
+        }
+
+        .emoji-tab {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 20px;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .emoji-tab:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .emoji-tab.active {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .emoji-category {
+            display: none;
+            padding: 10px;
+            max-height: 320px;
+            overflow-y: auto;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .emoji-category.active {
+            display: flex;
+        }
+
+        .emoji {
+            font-size: 28px;
+            margin: 4px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            padding: 5px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+        }
+
+        .emoji:hover {
+            transform: scale(1.3);
+            background: rgba(2, 136, 209, 0.2);
+        }
+    </style>
+</head>
+
+<body>
+    <div id="login-popup">
+        <div id="login-form">
+            <img id="login-logo" src="https://moh.gov.vn/documents/20182/0/ch%E1%BB%89+m%E1%BB%A5c+%281%29.jpg"
+                alt="Logo">
+            <input type="password" id="pin" placeholder="Nhập mã PIN">
+            <button onclick="login()">Đăng nhập</button>
+            <p id="login-error">Mã PIN không đúng!</p>
+        </div>
+    </div>
+    <div id="chat-container">
+        <div id="chat-header">
+            <div class="brand">
+                <img src="https://moh.gov.vn/documents/20182/0/ch%E1%BB%89+m%E1%BB%A5c+%281%29.jpg" alt="Logo">
+                <span class="brand-title">MOH Chat</span>
+            </div>
+            <div class="header-center">
+                <span class="online-badge"><span class="dot"></span><span id="online-count">3</span> online</span>
+            </div>
+            <div class="header-actions">
+                <button id="themeToggle" class="icon-btn" title="Chuyển giao diện">🌓</button>
+                <button id="notesButton" class="icon-btn" title="Ghi chú">📝</button>
+                <button id="settingsButton" class="icon-btn" title="Cài đặt">⚙️</button>
+                <button id="deleteButton" class="icon-btn" title="Xóa tất cả">🗑️</button>
+            </div>
+        </div>
+        <div id="notes-popup">
+            <div class="notes-content">
+                <h3>Ghi chú</h3>
+                <textarea id="noteInput" placeholder="Nhập ghi chú của bạn..."></textarea>
+                <div class="notes-buttons">
+                    <button onclick="saveNote()">Lưu</button>
+                    <button onclick="closeNotesPopup()">Đóng</button>
+                </div>
+                <div id="notes-list"></div>
+            </div>
+        </div>
+        <div id="settings-popup">
+            <div class="settings-content">
+                <div class="setting-item">
+                    <label>
+                        <input type="checkbox" id="disableBlur"> Tắt hiệu ứng blur
+                    </label>
+                </div>
+
+                <div class="setting-item">
+                    <label>
+                        Thời gian tự động xóa tin nhắn:
+                        <select id="messageRetention">
+                            <option value="3600000">1 giờ</option>
+                            <option value="86400000">24 giờ</option>
+                            <option value="604800000">7 ngày</option>
+                            <option value="0">Không xóa</option>
+                        </select>
+                    </label>
+                </div>
+
+                <div class="setting-item">
+                    <label>
+                        Chọn giao diện:
+                        <select id="themeSelect">
+                            <option value="light">Sáng</option>
+                            <option value="dark">Tối</option>
+                        </select>
+                    </label>
+                </div>
+
+                <div class="setting-item">
+                    <label>
+                        <input type="checkbox" id="enableSound"> Bật âm thanh thông báo
+                    </label>
+                </div>
+
+                <div class="setting-item">
+                    <label>
+                        Chọn âm thanh thông báo:
+                        <select id="soundSelect">
+                            <option value="default">Mặc định</option>
+                            <option value="chime">Chime</option>
+                            <option value="ding">Ding</option>
+                            <option value="pop">Pop</option>
+                            <option value="bell">Bell</option>
+                            <option value="none">Tắt</option>
+                        </select>
+                    </label>
+                </div>
+
+                <div class="setting-item">
+                    <label>
+                        Cỡ chữ tin nhắn:
+                        <select id="fontSize">
+                            <option value="small">Nhỏ</option>
+                            <option value="medium">Trung bình</option>
+                            <option value="large">Lớn</option>
+                        </select>
+                    </label>
+                </div>
+
+                <div class="setting-item">
+                    <label>
+                        Độ dài xem trước thông báo:
+                        <select id="previewLength">
+                            <option value="short">Ngắn (20 ký tự)</option>
+                            <option value="medium">Trung bình (50 ký tự)</option>
+                            <option value="full">Toàn bộ</option>
+                        </select>
+                    </label>
+                </div>
+
+                <div class="settings-buttons">
+                    <button onclick="saveSettings()">Lưu</button>
+                    <button onclick="closeSettingsPopup()">Đóng</button>
+                </div>
+            </div>
+        </div>
+        <ul id="messages"></ul>
+        <div id="typing-indicator" class="typing-indicator">
+            <div class="typing-dots">
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+                <div class="typing-dot"></div>
+            </div>
+        </div>
+        <div id="image-preview-container">
+            <span class="image-preview-label">📷 Ảnh đính kèm:</span>
+        </div>
+        <div id="input-container">
+            <button id="fileButton" onclick="document.getElementById('fileInput').click()">📎</button>
+            <input type="file" id="fileInput" multiple>
+            <button id="imageButton" onclick="document.getElementById('imageInput').click()"
+                style="background-color: rgba(33, 150, 243, 0.8); color: white; border: none; padding: 10px 15px; border-radius: 20px; cursor: pointer; font-size: 16px; margin-right: 5px;"
+                title="Gửi ảnh">🖼️</button>
+            <input type="file" id="imageInput" accept="image/*" multiple style="display:none">
+            <button id="smileButton" style="background:none; border:none; font-size:24px; cursor:pointer;">😊</button>
+            <textarea id="messageInput" placeholder="Nhập tin nhắn..." rows="1"></textarea>
+            <button id="sendButton" onclick="sendMessage()">📤</button>
+            <div id="upload-progress-container">
+                <div id="upload-summary"></div>
+            </div>
+            <div id="emoji-picker"></div>
+        </div>
+    </div>
+    <div id="image-popup">
+        <button id="close-popup" onclick="closeImagePopup()">Đóng</button>
+        <div id="image-stage">
+            <img id="popup-image" src="" alt="Popup Image">
+        </div>
+        <div class="zoom-controls">
+            <button onclick="zoomReset()">Reset</button>
+            <button onclick="zoomIn()">+</button>
+            <button onclick="zoomOut()">-</button>
+        </div>
+    </div>
+    <div id="video-popup">
+        <button id="close-popup" onclick="closeVideoPopup()">Đóng</button>
+        <video id="video-player" controls>
+            <source src="" type="video/mp4">
+        </video>
+    </div>
+
+    <audio id="notificationSound" src="notification.mp3" preload="auto"></audio>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-storage.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+
+    <script>
+        function logout() {
+            document.getElementById('login-popup').style.display = 'flex';
+            document.getElementById('chat-container').style.display = 'none';
+            document.getElementById('pin').value = '';
+            userStatusRef.remove();
+        }
+
+        function login() {
+            const pin = document.getElementById('pin').value;
+            const error = document.getElementById('login-error');
+            const hashedPin = "19581e27de7ced00ff1ce50b2047e7a567c76b1cbaebabe5ef03f7c3017bb5b7";
+            const userHashedPin = CryptoJS.SHA256(pin).toString();
+
+            if (userHashedPin === hashedPin) {
+                document.getElementById('login-popup').style.display = 'none';
+                document.getElementById('chat-container').style.display = 'block';
+                loadSettings();
+                initEmojiPicker();
+            } else {
+                error.style.display = 'block';
+            }
+        }
+
+        document.addEventListener('keypress', (event) => {
+            if (event.key === 'Enter') {
+                login();
+            }
+        });
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCi7_uYB4Zn0HWZo-QJwAMWQgE_Z8ZouPs",
+            authDomain: "chato-1cdc2.firebaseapp.com",
+            databaseURL: "https://chato-1cdc2-default-rtdb.firebaseio.com",
+            projectId: "chato-1cdc2",
+            storageBucket: "chato-1cdc2.appspot.com",
+            messagingSenderId: "740973135747",
+            appId: "1:740973135747:web:391d8b6111634763c2d8b6"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        const storage = firebase.storage();
+
+        const userId = 'user-' + Math.random().toString(36).substr(2, 9);
+        const userStatusRef = database.ref('/presence/' + userId);
+        const allUserStatusRef = database.ref('/presence');
+        const connectedRef = database.ref('.info/connected');
+
+        connectedRef.on('value', (snap) => {
+            if (snap.val() === true) {
+                userStatusRef.set({
+                    status: 'online',
+                    timestamp: firebase.database.ServerValue.TIMESTAMP
+                });
+                userStatusRef.onDisconnect().remove();
+            }
+        });
+
+        allUserStatusRef.on('value', (snap) => {
+            const onlineUsers = snap.numChildren();
+            document.getElementById('online-count').textContent = onlineUsers;
+        });
+
+        function cleanupInactiveUsers() {
+            const fifteenMinutesAgo = Date.now() - (15 * 60 * 1000);
+            allUserStatusRef.once('value', (snap) => {
+                snap.forEach((childSnap) => {
+                    const userData = childSnap.val();
+                    if (userData.timestamp < fifteenMinutesAgo) {
+                        childSnap.ref.remove();
+                    }
+                });
+            });
+        }
+        setInterval(cleanupInactiveUsers, 5 * 60 * 1000);
+
+        setInterval(() => {
+            if (userStatusRef) {
+                userStatusRef.update({
+                    timestamp: firebase.database.ServerValue.TIMESTAMP
+                });
+            }
+        }, 60 * 1000);
+
+        window.addEventListener('beforeunload', () => {
+            userStatusRef.remove();
+        });
+
+        const messages = document.getElementById('messages');
+        const messageInput = document.getElementById('messageInput');
+        const fileInput = document.getElementById('fileInput');
+        const imageInput = document.getElementById('imageInput');
+        const notificationSound = document.getElementById('notificationSound');
+        const dropZone = document.getElementById('chat-container');
+        const uploadProgressContainer = document.getElementById('upload-progress-container');
+        const imagePreviewContainer = document.getElementById('image-preview-container');
+        const userName = ['You', 'Me'][Math.floor(Math.random() * 2)];
+        let typingTimeout;
+        let isTyping = false;
+        let pendingImages = []; // Store images waiting to be sent
+        const typingRef = database.ref('/typing/' + userId);
+
+        // Sound customization
+        function playNotificationSound() {
+            if (localStorage.getItem('enableSound') !== 'true') return;
+            const soundType = localStorage.getItem('soundType') || 'default';
+            const sound = document.getElementById('notificationSound');
+
+            // Generate different sounds based on type
+            if (soundType === 'none') return;
+
+            // Use Web Audio API for custom sounds
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            switch (soundType) {
+                case 'chime':
+                    oscillator.frequency.value = 800;
+                    oscillator.type = 'sine';
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.5);
+                    break;
+                case 'ding':
+                    oscillator.frequency.value = 1000;
+                    oscillator.type = 'sine';
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.3);
+                    break;
+                case 'pop':
+                    oscillator.frequency.value = 600;
+                    oscillator.type = 'square';
+                    gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.1);
+                    break;
+                case 'bell':
+                    oscillator.frequency.value = 523.25;
+                    oscillator.type = 'sine';
+                    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.6);
+                    oscillator.start(audioContext.currentTime);
+                    oscillator.stop(audioContext.currentTime + 0.6);
+                    break;
+                default:
+                    if (sound && sound.src) {
+                        sound.play().catch(() => { });
+                    }
+            }
+        }
+
+        if (Notification.permission !== "granted") {
+            Notification.requestPermission();
+        }
+
+        let notificationPermissionGranted = false;
+        function checkAndRequestNotificationPermission() {
+            if ("Notification" in window) {
+                if (Notification.permission === "granted") {
+                    notificationPermissionGranted = true;
+                } else if (Notification.permission !== "denied") {
+                    Notification.requestPermission().then(function (permission) {
+                        if (permission === "granted") {
+                            notificationPermissionGranted = true;
+                        }
+                    });
+                }
+            }
+        }
+
+        function showNotification(sender, message) {
+            if (!("Notification" in window)) {
+                console.log("Trình duyệt này không hỗ trợ thông báo máy tính");
+                return;
+            }
+            if (!notificationPermissionGranted) {
+                checkAndRequestNotificationPermission();
+            }
+            if (notificationPermissionGranted && !document.hasFocus()) {
+                const previewLength = localStorage.getItem('previewLength') || 'medium';
+                let truncatedMessage = message;
+                if (previewLength === 'short') {
+                    truncatedMessage = message.length > 20 ? message.substring(0, 20) + '...' : message;
+                } else if (previewLength === 'medium') {
+                    truncatedMessage = message.length > 50 ? message.substring(0, 50) + '...' : message;
+                }
+                const notification = new Notification("Nhóm đại gia đình!", {
+                    body: "Phạm Nhật Vượng đã gửi tin nhắn cho bạn!",
+                    icon: "https://cdn-icons-png.flaticon.com/512/10384/10384161.png"
+                });
+
+                notification.onclick = function () {
+                    window.focus();
+                    notification.close();
+                };
+
+                setTimeout(() => notification.close(), 5000);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', (event) => {
+            checkAndRequestNotificationPermission();
+            loadSettings();
+        });
+
+        window.addEventListener('focus', () => {
+            checkAndRequestNotificationPermission();
+            updateMessageStatus();
+        });
+
+        // Bộ emoji mới của Zalo - được nhóm theo danh mục
+        const zaloEmojiCategories = {
+            'cảm xúc': ['😀', '😃', '😄', '😁', '😆', '😅', '🤣', '😂', '🙂', '🙃', '😉', '😊', '😇', '🥰', '😍', '🤩', '😘', '😗', '😚', '😙', '😋', '😛', '😜', '🤪', '😝', '🤑', '🤗', '🤭', '🤫', '🤔', '🤐', '🤨', '😐', '😑', '😶', '😏', '😒', '🙄', '😬', '🤥', '😌', '😔', '😪', '🤤', '😴', '😷', '🤒', '🤕', '🤢', '🤮', '🤧', '🥵', '🥶', '😵', '🤯', '🤠', '🥳', '😎', '🤓', '🧐', '😕', '😟', '🙁', '☹️', '😮', '😯', '😲', '😳', '🥺', '😦', '😧', '😨', '😰', '😥', '😢', '😭', '😱', '😖', '😣', '😞', '😓', '😩', '😫', '🥱', '😤', '😡', '😠', '🤬', '😈', '👿'],
+            'cử chỉ': ['👋', '🤚', '🖐', '✋', '🖖', '👌', '🤌', '🤏', '✌️', '🤞', '🤟', '🤘', '🤙', '👈', '👉', '👆', '🖕', '👇', '☝️', '👍', '👎', '✊', '👊', '🤛', '🤜', '👏', '🙌', '👐', '🤲', '🤝', '🙏', '✍️', '💪', '🦾', '🦿', '🦵', '🦶', '👂', '🦻', '👃', '🧠', '🫀', '🫁', '🦷', '🦴', '👀', '👁️', '👅', '👄'],
+            'trái tim': ['💋', '💌', '💘', '💝', '💖', '💗', '💓', '💞', '💕', '💟', '❣️', '💔', '❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '🤎', '💯', '💢', '💥', '💫', '💦', '💨', '🕳️', '💣', '💬', '👁️‍🗨️', '🗨️', '🗯️', '💭', '💤'],
+            'kỷ niệm': ['🎉', '🎊', '🎈', '🎁', '🎀', '🎂', '🍰', '🧁', '🍭', '🍬', '🍫', '🍿', '🍩', '🍪', '🌰', '🥜', '🍯', '🥛', '🍼', '☕', '🫖', '🍵', '🧃', '🥤', '🧋', '🧉', '🧊', '🥂', '🍻', '🍺', '🍷', '🥃', '🍸', '🍹', '🧉', '🍾', '🧊'],
+            'đồ vật': ['📱', '📲', '💻', '⌨️', '🖥️', '🖨️', '🖱️', '🖲️', '🕹️', '🗜️', '💾', '💿', '📀', '📼', '📷', '📸', '📹', '🎥', '📽️', '🎞️', '📞', '☎️', '📟', '📠', '📺', '📻', '🎙️', '🎚️', '🎛️', '🧭', '⏱️', '⏲️', '⏰', '🕰️', '⌛', '⏳', '📡', '🔋', '🔌', '💡', '🔦', '🕯️', '🧯', '🛢️', '💸', '💵', '💴', '💶', '💷', '💰', '💳', '💎', '⚖️', '🧰', '🔧', '🔨', '⚒️', '🛠️', '⛏️', '🔩', '⚙️', '🧱', '⛓️', '🧲', '🔫', '💣', '🧨', '🪓', '🔪', '🗡️', '⚔️', '🛡️', '🚬', '⚰️', '⚱️', '🏺', '🔮', '📿', '🧿', '💈', '⚗️', '🔭', '🔬', '🕳️', '🩹', '🩺', '💊', '💉', '🩸', '🧬', '🦠', '🧫', '🧪', '🌡️', '🧹', '🪠', '🧺', '🧻', '🚽', '🚿', '🛁', '🛀', '🧼', '🪥', '🪒', '🧴', '🧷', '🧹', '🧯', '🛒', '🚬', '⚰️', '⚱️', '🗿', '🏧', '🚮', '🚰', '♿', '🚹', '🚺', '🚻', '🚼', '🚾', '🛂', '🛃', '🛄', '🛅', '⚠️', '🚸', '⛔', '🚫', '🚳', '🚭', '🚯', '🚱', '🚷', '📵', '🔞', '☢️', '☣️'],
+            'biểu tượng': ['🔥', '⭐', '🌟', '✨', '💫', '⚡', '☄️', '💥', '💢', '💯', '✅', '❌', '⭕', '❓', '❔', '❗', '❕', '💬', '💭', '🗯️', '♠️', '♥️', '♦️', '♣️', '🃏', '🀄', '🎴', '🎭', '🖼️', '🎨', '🧩', '🪀', '🪁', '🎯', '🎲', '🎮', '🕹️', '🎰', '🧸', '🪆', '🪅', '🪄', '🎊', '🎉', '🎈', '🎁', '🎀', '🎗️', '🎟️', '🎫', '🎪', '🎭', '🩰', '🎨', '🎬', '🎤', '🎧', '🎼', '🎹', '🥁', '🪘', '🎷', '🎺', '🪗', '🎸', '🪕', '🎻', '🎲', '♟️', '🃏', '🀄', '🎴', '🎯', '🎳', '🎮', '🎰', '🧩'],
+            'động vật': ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐻‍❄️', '🐨', '🐯', '🦁', '🐮', '🐷', '🐽', '🐸', '🐵', '🙈', '🙉', '🙊', '🐒', '🐔', '🐧', '🐦', '🐤', '🐣', '🐥', '🦆', '🦅', '🦉', '🦇', '🐺', '🐗', '🐴', '🦄', '🐝', '🐛', '🦋', '🐌', '🐞', '🐜', '🪲', '🪳', '🦟', '🦗', '🕷️', '🦂', '🐢', '🐍', '🦎', '🦖', '🦕', '🐙', '🦑', '🦐', '🦞', '🦀', '🐡', '🐠', '🐟', '🐬', '🐳', '🐋', '🦈', '🐊', '🐅', '🐆', '🦓', '🦍', '🦧', '🦣', '🐘', '🦛', '🦏', '🐪', '🐫', '🦒', '🦘', '🦬', '🐃', '🐂', '🐄', '🐎', '🐖', '🐏', '🐑', '🦙', '🐐', '🦌', '🐕', '🐩', '🦮', '🐕‍🦺', '🐈', '🐈‍⬛', '🪶', '🐓', '🦃', '🦤', '🦚', '🦜', '🦢', '🦩', '🕊️', '🐇', '🦝', '🦨', '🦡', '🦫', '🦦', '🦥', '🐁', '🐀', '🐿️', '🦔'],
+            'thực phẩm': ['🍏', '🍎', '🍐', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🍈', '🍒', '🍑', '🥭', '🍍', '🥥', '🥝', '🍅', '🍆', '🥑', '🥦', '🥬', '🥒', '🌶️', '🫑', '🌽', '🥕', '🫒', '🧄', '🧅', '🥔', '🍠', '🥐', '🥯', '🍞', '🥖', '🥨', '🧀', '🥚', '🍳', '🥞', '🥓', '🥩', '🥙', '🍔', '🍟', '🍕', '🌭', '🥪', '🌮', '🌯', '🫔', '🥗', '🥘', '🫕', '🥫', '🍝', '🍜', '🍲', '🍛', '🍣', '🍱', '🥟', '🦪', '🍤', '🍙', '🍚', '🍘', '🍥', '🥠', '🥡', '🍢', '🍡', '🍧', '🍨', '🍦', '🥧', '🧁', '🍰', '🎂', '🍮', '🍭', '🍬', '🍫', '🍿', '🍩', '🍪', '🌰', '🥜', '🍯', '🥛', '🍼', '🫖', '☕', '🍵', '🧃', '🥤', '🧋', '🧉', '🧊', '🥂', '🍻', '🍺', '🍷', '🥃', '🍸', '🍹', '🧉', '🍾', '🧊'],
+            'du lịch': ['🚗', '🚕', '🚙', '🚌', '🚎', '🏎️', '🚓', '🚑', '🚒', '🚐', '🛻', '🚚', '🚛', '🚜', '🏍️', '🛵', '🦽', '🦼', '🛴', '🚲', '🛹', '🛼', '🚁', '✈️', '🛩️', '🛫', '🛬', '🪂', '💺', '🚀', '🚟', '🚠', '🚡', '🛰️', '🚢', '⛴️', '🛳️', '⛵', '🚤', '🛥️', '🛶', '🪝', '⛽', '🚨', '🚥', '🚦', '🚧', '🛑', '⚓', '🚣', '🧗', '🗿', '🗽', '🗼', '🏰', '🏯', '🏟️', '🎡', '🎢', '🎠', '⛲', '⛱️', '🏖️', '🏝️', '🏜️', '🌋', '⛰️', '🏔️', '🗻', '🏕️', '⛺', '🛖', '🏠', '🏡', '🏘️', '🏚️', '🏗️', '🏭', '🏢', '🏬', '🏣', '🏤', '🏥', '🏦', '🏨', '🏪', '🏫', '🏩', '💒', '🏛️', '⛪', '🕌', '🛕', '🕍', '⛩️', '🕋', '🌁', '🌃', '🏙️', '🌄', '🌅', '🌆', '🌇', '🌉', '♨️', '🚂', '🚃', '🚄', '🚅', '🚆', '🚇', '🚈', '🚉', '🚊', '🚝', '🚞', '🚋', '🚍']
+        };
+
+        let currentEmojiCategory = 'cảm xúc';
+
+        function initEmojiPicker() {
+            const emojiPicker = document.getElementById('emoji-picker');
+
+            // Tạo tabs cho các danh mục
+            const tabsContainer = document.createElement('div');
+            tabsContainer.className = 'emoji-tabs';
+
+            const categoryIcons = {
+                'cảm xúc': '😊',
+                'cử chỉ': '👋',
+                'trái tim': '❤️',
+                'kỷ niệm': '🎉',
+                'đồ vật': '📱',
+                'biểu tượng': '⭐',
+                'động vật': '🐶',
+                'thực phẩm': '🍎',
+                'du lịch': '🚗'
+            };
+
+            Object.keys(zaloEmojiCategories).forEach((category, index) => {
+                const tab = document.createElement('button');
+                tab.className = 'emoji-tab' + (index === 0 ? ' active' : '');
+                tab.textContent = categoryIcons[category] || '📋';
+                tab.title = category;
+                tab.onclick = () => switchEmojiCategory(category, tab);
+                tabsContainer.appendChild(tab);
+            });
+
+            emojiPicker.innerHTML = '';
+            emojiPicker.appendChild(tabsContainer);
+
+            // Tạo container cho các danh mục emoji
+            Object.keys(zaloEmojiCategories).forEach((category, index) => {
+                const categoryDiv = document.createElement('div');
+                categoryDiv.className = 'emoji-category' + (index === 0 ? ' active' : '');
+                categoryDiv.id = `emoji-category-${category}`;
+
+                zaloEmojiCategories[category].forEach(emoji => {
+                    const emojiSpan = document.createElement('span');
+                    emojiSpan.className = 'emoji';
+                    emojiSpan.textContent = emoji;
+                    emojiSpan.title = emoji;
+                    emojiSpan.onclick = () => {
+                        sendEmoji(emoji);
+                        emojiPicker.style.display = 'none';
+                    };
+                    categoryDiv.appendChild(emojiSpan);
+                });
+
+                emojiPicker.appendChild(categoryDiv);
+            });
+        }
+
+        function switchEmojiCategory(category, clickedTab) {
+            // Ẩn tất cả danh mục
+            document.querySelectorAll('.emoji-category').forEach(cat => {
+                cat.classList.remove('active');
+            });
+
+            // Hiển thị danh mục được chọn
+            const selectedCategory = document.getElementById(`emoji-category-${category}`);
+            if (selectedCategory) {
+                selectedCategory.classList.add('active');
+            }
+
+            // Cập nhật tab active
+            document.querySelectorAll('.emoji-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            clickedTab.classList.add('active');
+
+            currentEmojiCategory = category;
+        }
+
+        function sendEmoji(emoji) {
+            const message = {
+                text: emoji,
+                sender: userName,
+                timestamp: firebase.database.ServerValue.TIMESTAMP,
+                status: 'sent'
+            };
+            database.ref('messages').push(message).then(() => {
+                updateMessageStatus();
+            });
+        }
+
+        document.getElementById('smileButton').addEventListener('click', () => {
+            const emojiPicker = document.getElementById('emoji-picker');
+            emojiPicker.style.display = emojiPicker.style.display === 'block' ? 'none' : 'block';
+        });
+
+        document.addEventListener('click', (event) => {
+            const emojiPicker = document.getElementById('emoji-picker');
+            const smileButton = document.getElementById('smileButton');
+            if (!smileButton.contains(event.target) && !emojiPicker.contains(event.target)) {
+                emojiPicker.style.display = 'none';
+            }
+        });
+
+        function handleNewMessage(snapshot) {
+            const message = snapshot.val();
+            addMessageToUI(message, snapshot.key);
+            playNotificationSound();
+            showNotification(message.sender, message.text || 'Đã gửi một file');
+            startBlinkingTitle("Tin nhắn mới!");
+        }
+
+        database.ref('messages').on('child_added', handleNewMessage);
+        database.ref('messages').on('child_removed', (snapshot) => {
+            const messageElement = document.getElementById(snapshot.key);
+            if (messageElement) {
+                messageElement.remove();
+            }
+        });
+
+        // ===== Emoticon to Emoji Conversion =====
+        const emoticonMap = {
+            ':D': '😄', ':d': '😄',
+            ':)': '😊', ':-)': '😊',
+            ':(': '😢', ':-(': '😢',
+            ';)': '😉', ';-)': '😉',
+            ':P': '😋', ':p': '😋', ':-P': '😋', ':-p': '😋',
+            ':O': '😮', ':o': '😮', ':-O': '😮', ':-o': '😮',
+            'XD': '🤣', 'xD': '🤣', 'xd': '🤣',
+            '<3': '❤️',
+            '</3': '💔',
+            ':*': '😘', ':-*': '😘',
+            'B)': '😎', 'B-)': '😎',
+            ':|': '😐', ':-|': '😐',
+            ':/': '😕', ':-/': '😕',
+            ':S': '😖', ':s': '😖',
+            '>:(': '😠', '>:-(': '😠',
+            ":'(": '😭', ":'-(": '😭',
+            ':3': '😺',
+            'O:)': '😇', 'o:)': '😇',
+            '>:)': '😈', '>:D': '😈', '>:d': '😈',
+            '^^': '😊',
+            '-_-': '😑',
+            'T_T': '😭', 'T.T': '😭',
+            ':v': '😗', ':V': '😗',
+            '@@': '😵',
+            ':like:': '👍',
+            ':ok:': '👌',
+            ':clap:': '👏',
+            ':fire:': '🔥',
+            ':100:': '💯',
+            ':star:': '⭐',
+            ':sun:': '☀️',
+            ':moon:': '🌙',
+            ':rain:': '🌧️',
+            ':snow:': '❄️',
+            ':check:': '✅',
+            ':x:': '❌',
+            ':wave:': '👋',
+            ':pray:': '🙏',
+            ':muscle:': '💪',
+            ':thumbsup:': '👍',
+            ':thumbsdown:': '👎',
+            ':heart:': '❤️',
+        };
+
+        // Sort keys by length (longest first) to avoid partial matches
+        const emoticonKeys = Object.keys(emoticonMap).sort((a, b) => b.length - a.length);
+
+        function convertEmoticons(text) {
+            let result = text;
+            for (const key of emoticonKeys) {
+                // Escape special regex characters in the key
+                const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                // Match the emoticon as a standalone token (with word boundaries or whitespace/start/end)
+                const regex = new RegExp('(^|\\s|(?<=\\n))' + escaped + '(\\s|$|(?=\\n))', 'g');
+                result = result.replace(regex, (match, before, after) => {
+                    return before + emoticonMap[key] + after;
+                });
+            }
+            return result;
+        }
+
+        function sendMessage() {
+            let text = messageInput.value.trim();
+
+            // Send text message if any
+            if (text) {
+                // Convert emoticons to emoji
+                text = convertEmoticons(text);
+                const message = {
+                    text: text,
+                    sender: userName,
+                    timestamp: firebase.database.ServerValue.TIMESTAMP,
+                    status: 'sent'
+                };
+                database.ref('messages').push(message).then(() => {
+                    updateMessageStatus();
+                });
+                // Stop typing
+                stopTyping();
+                messageInput.value = '';
+                // Reset chiều cao textarea về ban đầu
+                messageInput.style.height = 'auto';
+                messageInput.style.height = '40px';
+            }
+
+            // Upload pending images if any
+            if (pendingImages.length > 0) {
+                handleFileUpload(pendingImages);
+                clearImagePreviews();
+            }
+        }
+
+        // ===== Image Preview Functions =====
+        function addImagePreview(file) {
+            pendingImages.push(file);
+
+            const item = document.createElement('div');
+            item.className = 'image-preview-item';
+
+            const img = document.createElement('img');
+            img.src = URL.createObjectURL(file);
+            img.alt = file.name;
+
+            const removeBtn = document.createElement('button');
+            removeBtn.className = 'image-preview-remove';
+            removeBtn.innerHTML = '×';
+            removeBtn.onclick = (e) => {
+                e.stopPropagation();
+                const index = pendingImages.indexOf(file);
+                if (index > -1) pendingImages.splice(index, 1);
+                URL.revokeObjectURL(img.src);
+                item.remove();
+                updatePreviewVisibility();
+            };
+
+            item.appendChild(img);
+            item.appendChild(removeBtn);
+            imagePreviewContainer.appendChild(item);
+            updatePreviewVisibility();
+        }
+
+        function clearImagePreviews() {
+            // Revoke all object URLs
+            imagePreviewContainer.querySelectorAll('.image-preview-item img').forEach(img => {
+                URL.revokeObjectURL(img.src);
+            });
+            // Remove preview items (keep the label)
+            imagePreviewContainer.querySelectorAll('.image-preview-item').forEach(item => item.remove());
+            pendingImages = [];
+            updatePreviewVisibility();
+        }
+
+        function updatePreviewVisibility() {
+            if (pendingImages.length > 0) {
+                imagePreviewContainer.classList.add('has-images');
+            } else {
+                imagePreviewContainer.classList.remove('has-images');
+            }
+        }
+
+        // Typing indicator
+        function startTyping() {
+            if (!isTyping) {
+                isTyping = true;
+                typingRef.set({
+                    userId: userId,
+                    userName: userName,
+                    timestamp: firebase.database.ServerValue.TIMESTAMP
+                });
+            }
+            clearTimeout(typingTimeout);
+            typingTimeout = setTimeout(stopTyping, 3000);
+        }
+
+        function stopTyping() {
+            if (isTyping) {
+                isTyping = false;
+                typingRef.remove();
+            }
+            clearTimeout(typingTimeout);
+        }
+
+        // Listen for typing indicators
+        database.ref('/typing').on('child_added', (snap) => {
+            const typingData = snap.val();
+            if (typingData.userId !== userId) {
+                document.getElementById('typing-indicator').classList.add('active');
+            }
+        });
+
+        database.ref('/typing').on('child_removed', () => {
+            document.getElementById('typing-indicator').classList.remove('active');
+        });
+
+        function handleFileUpload(files) {
+            if (files.length === 0) return;
+
+            uploadProgressContainer.innerHTML = '';
+            uploadProgressContainer.style.display = 'block';
+
+            const summary = document.createElement('div');
+            summary.id = 'upload-summary';
+            summary.textContent = `Đang tải lên ${files.length} file...`;
+            uploadProgressContainer.appendChild(summary);
+
+            let completedUploads = 0;
+            let failedUploads = 0;
+            const totalFiles = files.length;
+
+            Array.from(files).forEach((file, index) => {
+                const progressItem = document.createElement('div');
+                progressItem.className = 'upload-progress-item';
+                progressItem.innerHTML = `
+                    <span>${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)</span>
+                    <div class="progress-bar"><div style="width: 0%"></div></div>
+                `;
+                uploadProgressContainer.appendChild(progressItem);
+
+                const storageRef = storage.ref('files/' + `${Date.now()}_${index}_${file.name}`);
+                const uploadTask = storageRef.put(file);
+
+                uploadTask.on('state_changed',
+                    (snapshot) => {
+                        const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+                        progressItem.querySelector('.progress-bar div').style.width = progress + '%';
+                    },
+                    (error) => {
+                        console.error(`Lỗi tải lên file ${file.name}:`, error);
+                        failedUploads++;
+                        const errorDiv = document.createElement('div');
+                        errorDiv.className = 'error-message';
+                        errorDiv.innerHTML = `
+                            <span>Lỗi tải lên ${file.name}: ${error.message || 'Lỗi không xác định'}</span>
+                            <button class="retry-btn" onclick="retryUpload('${file.name}', ${index})">Thử lại</button>
+                        `;
+                        progressItem.innerHTML = '';
+                        progressItem.appendChild(errorDiv);
+                        checkUploadCompletion();
+                    },
+                    () => {
+                        uploadTask.snapshot.ref.getDownloadURL().then((downloadURL) => {
+                            const message = {
+                                sender: userName,
+                                file: {
+                                    name: file.name,
+                                    url: downloadURL,
+                                    isImage: file.type.startsWith('image/'),
+                                    isPdf: file.type === 'application/pdf',
+                                    isVideo: file.type.startsWith('video/')
+                                },
+                                timestamp: firebase.database.ServerValue.TIMESTAMP,
+                                status: 'sent'
+                            };
+                            database.ref('messages').push(message).then(() => {
+                                completedUploads++;
+                                progressItem.remove();
+                                checkUploadCompletion();
+                            }).catch((dbError) => {
+                                console.error(`Lỗi lưu tin nhắn cho file ${file.name}:`, dbError);
+                                failedUploads++;
+                                progressItem.innerHTML = `<span>${file.name}: Lỗi lưu tin nhắn</span>`;
+                                checkUploadCompletion();
+                            });
+                        }).catch((urlError) => {
+                            console.error(`Lỗi lấy URL cho file ${file.name}:`, urlError);
+                            failedUploads++;
+                            progressItem.innerHTML = `<span>${file.name}: Lỗi lấy URL</span>`;
+                            checkUploadCompletion();
+                        });
+                    }
+                );
+            });
+
+            function checkUploadCompletion() {
+                if (completedUploads + failedUploads === totalFiles) {
+                    summary.textContent = `Hoàn tất: ${completedUploads} thành công, ${failedUploads} thất bại`;
+                    setTimeout(() => {
+                        uploadProgressContainer.style.display = 'none';
+                    }, 3000);
+                    let message = '';
+                    if (failedUploads === 0) {
+                        message = `Đã tải lên ${completedUploads} file thành công`;
+                    } else if (completedUploads === 0) {
+                        message = `Tải lên ${failedUploads} file thất bại`;
+                    } else {
+                        message = `Đã tải lên ${completedUploads} file thành công, ${failedUploads} file thất bại`;
+                    }
+                    showNotification('Tải file', message);
+                } else {
+                    summary.textContent = `Đang tải lên ${files.length} file... (${completedUploads + failedUploads}/${totalFiles})`;
+                }
+            }
+        }
+
+        function deleteFile(fileName) {
+            storage.ref('files/' + fileName).delete().catch((error) => {
+                console.error("Lỗi khi xóa file:", error);
+            });
+        }
+
+        function retractMessage(key, fileName) {
+            database.ref('messages/' + key).remove();
+            if (fileName) {
+                deleteFile(fileName);
+            }
+        }
+
+        // Zoom & Pan state
+        let zScale = 1, zX = 0, zY = 0;
+        const Z_MIN = 0.2, Z_MAX = 8, Z_STEP = 0.2;
+
+        function applyTransform() {
+            const img = document.getElementById('popup-image');
+            img.style.transform = `translate(${zX}px, ${zY}px) scale(${zScale})`;
+        }
+
+        function zoomAt(stage, clientX, clientY, deltaScale) {
+            const rect = stage.getBoundingClientRect();
+            const x = clientX - rect.left;
+            const y = clientY - rect.top;
+            const prevScale = zScale;
+            zScale = Math.min(Z_MAX, Math.max(Z_MIN, zScale * deltaScale));
+            const scaleRatio = zScale / prevScale;
+            // Keep cursor position stable during zoom
+            zX = x - scaleRatio * (x - zX);
+            zY = y - scaleRatio * (y - zY);
+            applyTransform();
+        }
+
+        function zoomIn() { zoomAt(document.getElementById('image-stage'), document.getElementById('image-stage').clientWidth / 2, document.getElementById('image-stage').clientHeight / 2, 1 + Z_STEP); }
+        function zoomOut() { zoomAt(document.getElementById('image-stage'), document.getElementById('image-stage').clientWidth / 2, document.getElementById('image-stage').clientHeight / 2, 1 - Z_STEP); }
+        function zoomReset() { zScale = 1; zX = 0; zY = 0; applyTransform(); }
+
+        function showImagePopup(src) {
+            const popup = document.getElementById('image-popup');
+            const stage = document.getElementById('image-stage');
+            const img = document.getElementById('popup-image');
+            img.src = src;
+            // reset
+            zScale = 1; zX = 0; zY = 0; applyTransform();
+            popup.style.display = 'block';
+
+            // Drag to pan
+            let dragging = false, startX = 0, startY = 0;
+            stage.onmousedown = (e) => {
+                dragging = true; stage.style.cursor = 'grabbing';
+                startX = e.clientX - zX; startY = e.clientY - zY;
+            };
+            document.onmousemove = (e) => {
+                if (!dragging) return;
+                zX = e.clientX - startX; zY = e.clientY - startY;
+                applyTransform();
+            };
+            document.onmouseup = () => { dragging = false; stage.style.cursor = 'grab'; };
+
+            // Wheel zoom at cursor
+            stage.onwheel = (e) => {
+                e.preventDefault();
+                const delta = e.deltaY < 0 ? (1 + Z_STEP) : (1 - Z_STEP);
+                zoomAt(stage, e.clientX, e.clientY, delta);
+            };
+
+            // Click outside image to close
+            popup.onclick = (e) => {
+                const withinImage = img.contains(e.target);
+                const withinStage = stage.contains(e.target);
+                const isCloseBtn = e.target.id === 'close-popup';
+                if (!withinImage && !isCloseBtn && withinStage === false) {
+                    closeImagePopup();
+                }
+            };
+        }
+
+        function closeImagePopup() {
+            document.getElementById('image-popup').style.display = 'none';
+            document.getElementById('popup-image').src = '';
+        }
+
+        function showVideoPopup(src) {
+            const videoPlayer = document.getElementById('video-player');
+            videoPlayer.querySelector('source').src = src;
+            videoPlayer.load();
+            document.getElementById('video-popup').style.display = 'block';
+        }
+
+        function closeVideoPopup() {
+            const videoPlayer = document.getElementById('video-player');
+            videoPlayer.pause();
+            document.getElementById('video-popup').style.display = 'none';
+            videoPlayer.querySelector('source').src = '';
+        }
+
+        function showDocPopup(url, fileName) {
+            const popup = document.getElementById('doc-popup');
+            const frame = document.getElementById('doc-frame');
+            const convertBtn = document.getElementById('doc-convert-btn');
+            const ext = (fileName || '').split('.').pop().toLowerCase();
+            popup.style.display = 'block';
+            convertBtn.style.display = 'none';
+
+            // Prefer built-in renderers for docx/xlsx when external viewers fail
+            const useOfficeViewer = () => {
+                const encoded = encodeURIComponent(url);
+                frame.src = `https://view.officeapps.live.com/op/embed.aspx?src=${encoded}`;
+            };
+
+            const useInlineDocx = async () => {
+                try {
+                    const res = await fetch(url);
+                    const arrayBuffer = await res.arrayBuffer();
+                    const result = await window.mammoth.convertToHtml({ arrayBuffer });
+                    const blob = new Blob([`<html><head><meta charset='utf-8'><style>body{font-family:Arial,sans-serif;padding:16px;}</style></head><body>${result.value}</body></html>`], { type: 'text/html' });
+                    frame.src = URL.createObjectURL(blob);
+                } catch (e) {
+                    frame.srcdoc = "<html><body style='font-family:Arial;padding:16px'>Không thể hiển thị tài liệu DOCX ngay. Bạn có thể thử 'Mở bằng Google' để chuyển tệp sang Google Docs (cần bật quyền public hoặc đăng nhập tương ứng).</body></html>";
+                    convertBtn.style.display = 'inline-block';
+                    convertBtn.onclick = () => convertToGoogle(url, fileName);
+                }
+            };
+
+            const useInlineXlsx = async () => {
+                try {
+                    const res = await fetch(url);
+                    const data = await res.arrayBuffer();
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const firstSheet = wb.SheetNames[0];
+                    const html = XLSX.utils.sheet_to_html(wb.Sheets[firstSheet], { id: "sheet" });
+                    const blob = new Blob([`<html><head><meta charset='utf-8'><style>table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 6px;font-family:Arial,sans-serif;font-size:14px}</style></head><body>${html}</body></html>`], { type: 'text/html' });
+                    frame.src = URL.createObjectURL(blob);
+                } catch (e) {
+                    frame.srcdoc = "<html><body style='font-family:Arial;padding:16px'>Không thể hiển thị bảng tính XLSX ngay. Bạn có thể thử 'Mở bằng Google' để chuyển tệp sang Google Sheets.</body></html>";
+                    convertBtn.style.display = 'inline-block';
+                    convertBtn.onclick = () => convertToGoogle(url, fileName);
+                }
+            };
+
+            if (ext === 'docx') {
+                // Render inline first for reliability
+                useInlineDocx();
+            } else if (ext === 'xlsx') {
+                useInlineXlsx();
+            } else if (ext === 'pptx') {
+                let timer = setTimeout(() => {
+                    frame.srcdoc = "<html><body style='font-family:Arial;padding:16px'>Không thể nhúng trình xem PowerPoint. Vui lòng tải xuống để xem.</body></html>";
+                }, 2500);
+                frame.onload = () => clearTimeout(timer);
+                useOfficeViewer();
+            } else {
+                // Other office formats: try Office; fallback Google
+                let timer = setTimeout(() => {
+                    frame.srcdoc = "<html><body style='font-family:Arial;padding:16px'>Không thể nhúng trình xem tài liệu này. Vui lòng tải xuống để xem.</body></html>";
+                }, 2500);
+                frame.onload = () => clearTimeout(timer);
+                useOfficeViewer();
+            }
+        }
+
+        async function convertToGoogle(fileUrl, fileName) {
+            try {
+                // Hướng dẫn người dùng: mở tab Google Drive import (không cần API key trong client)
+                // Cách 1: Mở Google Drive Upload giao diện người dùng
+                window.open('https://drive.google.com/drive/my-drive', '_blank');
+                alert('Mẹo: Kéo thả file từ cửa sổ chat vào Google Drive, sau đó chọn Open with Google Docs/Sheets.\n\nHoặc bật tích hợp server để chuyển tự động (khuyến nghị).');
+            } catch (e) {
+                console.error('convertToGoogle error', e);
+            }
+        }
+
+        function closeDocPopup() {
+            const popup = document.getElementById('doc-popup');
+            const frame = document.getElementById('doc-frame');
+            popup.style.display = 'none';
+            frame.src = '';
+        }
+
+        fileInput.addEventListener('change', (e) => {
+            const files = e.target.files;
+            if (files.length > 0) {
+                handleFileUpload(files);
+            }
+        });
+
+        // Image-only input: show preview before sending
+        imageInput.addEventListener('change', (e) => {
+            const files = e.target.files;
+            if (files.length > 0) {
+                Array.from(files).forEach(file => {
+                    if (file.type.startsWith('image/')) {
+                        addImagePreview(file);
+                    }
+                });
+            }
+            imageInput.value = ''; // Reset to allow re-selecting same files
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.style.border = '5px solid rgba(2, 136, 209, 0.8)';
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileUpload(files);
+            }
+        });
+
+        dropZone.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            dropZone.style.border = '5px solid rgba(2, 136, 209, 0.8)';
+        });
+
+        // Tự động resize textarea khi có nhiều dòng
+        messageInput.addEventListener('input', () => {
+            messageInput.style.height = 'auto';
+            messageInput.style.height = Math.min(messageInput.scrollHeight, 150) + 'px';
+            // Typing indicator
+            if (messageInput.value.trim()) {
+                startTyping();
+            } else {
+                stopTyping();
+            }
+        });
+
+        // Enter để gửi tin nhắn, Shift+Enter để xuống dòng
+        messageInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                if (e.shiftKey) {
+                    // Shift+Enter: xuống dòng (mặc định của textarea)
+                    return; // Cho phép xuống dòng
+                } else {
+                    // Enter: gửi tin nhắn
+                    e.preventDefault();
+                    sendMessage();
+                }
+            }
+        });
+
+        document.getElementById('deleteButton').addEventListener('click', () => {
+            const storageRef = storage.ref('files');
+            storageRef.listAll().then((result) => {
+                const deletePromises = [];
+                result.items.forEach((fileRef) => {
+                    deletePromises.push(fileRef.delete());
+                });
+                return Promise.all(deletePromises);
+            }).then(() => {
+                console.log("Tất cả file trong Storage đã bị xóa.");
+                return database.ref('messages').remove();
+            }).then(() => {
+                console.log("Tất cả tin nhắn trong Database đã bị xóa.");
+                messages.innerHTML = '';
+            }).catch((error) => {
+                console.error("Lỗi khi xóa dữ liệu:", error);
+            });
+        });
+
+        document.addEventListener('paste', (event) => {
+            const items = event.clipboardData.items;
+            for (const item of items) {
+                if (item.type.startsWith('image/')) {
+                    const file = item.getAsFile();
+                    addImagePreview(file);
+                }
+            }
+        });
+
+        // Drag & drop images into the input area shows preview
+        const inputContainer = document.getElementById('input-container');
+        inputContainer.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            inputContainer.style.background = 'rgba(33, 150, 243, 0.15)';
+        });
+        inputContainer.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            inputContainer.style.background = '';
+        });
+        inputContainer.addEventListener('drop', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            inputContainer.style.background = '';
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                let hasNonImage = false;
+                Array.from(files).forEach(file => {
+                    if (file.type.startsWith('image/')) {
+                        addImagePreview(file);
+                    } else {
+                        hasNonImage = true;
+                    }
+                });
+                // Non-image files still upload immediately
+                if (hasNonImage) {
+                    const nonImageFiles = Array.from(files).filter(f => !f.type.startsWith('image/'));
+                    handleFileUpload(nonImageFiles);
+                }
+            }
+        });
+
+        function addMessageToUI(message, key) {
+            const li = document.createElement('li');
+            li.className = `message ${message.sender === userName ? 'sent' : 'received'}`;
+            li.id = key;
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+
+            if (message.text) {
+                const textSpan = document.createElement('span');
+                const urlRegex = /(https?:\/\/[^\s]+)/g;
+                // Giữ nguyên xuống dòng và xử lý URL
+                let htmlContent = message.text
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/\n/g, '<br>');
+                htmlContent = htmlContent.replace(urlRegex, (url) => {
+                    return `<a href="${url}" target="_blank" style="color: blue; text-decoration: underline;">${url}</a>`;
+                });
+                textSpan.innerHTML = htmlContent;
+                contentDiv.appendChild(textSpan);
+            }
+
+            if (message.file) {
+                const fileDiv = document.createElement('div');
+                fileDiv.className = 'file-message';
+
+                if (message.file.isImage) {
+                    const imageContainer = document.createElement('div');
+                    imageContainer.className = 'image-loading';
+                    const image = document.createElement('img');
+                    image.dataset.src = message.file.url; // Lazy load
+                    image.alt = message.file.name;
+                    image.style.maxWidth = '100px';
+                    image.style.cursor = 'pointer';
+                    image.onclick = () => showImagePopup(message.file.url);
+                    image.onload = () => {
+                        imageContainer.classList.remove('image-loading');
+                    };
+                    image.onerror = () => {
+                        imageContainer.innerHTML = '<div class="error-message">Lỗi tải ảnh</div>';
+                    };
+                    // Lazy load
+                    if ('IntersectionObserver' in window) {
+                        const observer = new IntersectionObserver((entries) => {
+                            entries.forEach(entry => {
+                                if (entry.isIntersecting) {
+                                    image.src = image.dataset.src;
+                                    observer.unobserve(image);
+                                }
+                            });
+                        });
+                        observer.observe(image);
+                    } else {
+                        image.src = image.dataset.src;
+                    }
+                    imageContainer.appendChild(image);
+                    fileDiv.appendChild(imageContainer);
+                } else if (message.file.isPdf) {
+                    const link = document.createElement('a');
+                    link.className = 'file-name';
+                    link.textContent = message.file.name;
+                    link.href = message.file.url;
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                    fileDiv.appendChild(link);
+                } else if (message.file.isVideo) {
+                    const videoIcon = document.createElement('span');
+                    videoIcon.className = 'file-icon';
+                    videoIcon.textContent = '🎥';
+                    const fileName = document.createElement('a');
+                    fileName.className = 'file-name';
+                    fileName.textContent = message.file.name;
+                    fileName.style.cursor = 'pointer';
+                    fileName.onclick = () => showVideoPopup(message.file.url);
+                    fileDiv.appendChild(videoIcon);
+                    fileDiv.appendChild(fileName);
+                } else {
+                    const link = document.createElement('a');
+                    link.className = 'file-name';
+                    link.textContent = message.file.name;
+                    link.href = message.file.url;
+                    link.download = '';
+                    link.style.color = 'blue';
+                    link.style.textDecoration = 'underline';
+                    fileDiv.appendChild(link);
+                }
+                contentDiv.appendChild(fileDiv);
+            }
+
+            const timestampSpan = document.createElement('span');
+            timestampSpan.className = 'timestamp';
+            timestampSpan.textContent = new Date(message.timestamp).toLocaleTimeString();
+            li.appendChild(contentDiv);
+            li.appendChild(timestampSpan);
+
+            if (message.sender === userName) {
+                const statusSpan = document.createElement('span');
+                statusSpan.className = 'status' + (message.status === 'read' ? ' read' : '');
+                statusSpan.textContent = getStatusIcon(message.status);
+                li.appendChild(statusSpan);
+
+                const retractButton = document.createElement('button');
+                retractButton.className = 'retract-btn';
+                retractButton.innerHTML = '×';
+                retractButton.onclick = () => retractMessage(key, message.file ? message.file.name : null);
+                li.appendChild(retractButton);
+            }
+
+            messages.appendChild(li);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function getStatusIcon(status) {
+            switch (status) {
+                case 'sent': return '✓';
+                case 'delivered': return '✓✓';
+                case 'read': return '✓✓';
+                default: return '';
+            }
+        }
+
+        function updateMessageStatus() {
+            database.ref('messages').once('value', (snapshot) => {
+                snapshot.forEach((childSnapshot) => {
+                    const message = childSnapshot.val();
+                    if (message.sender === userName && message.status !== 'read') {
+                        const newStatus = document.hasFocus() ? 'read' : 'delivered';
+                        database.ref('messages/' + childSnapshot.key).update({ status: newStatus });
+                    }
+                });
+            });
+        }
+
+        database.ref('messages').on('child_changed', (snapshot) => {
+            const message = snapshot.val();
+            const messageElement = document.getElementById(snapshot.key);
+            if (messageElement && message.sender === userName) {
+                const statusSpan = documentElement.querySelector('.status');
+                if (statusSpan) {
+                    statusSpan.textContent = getStatusIcon(message.status);
+                    if (message.status === 'read') {
+                        statusSpan.style.color = '#2196F3';
+                    }
+                }
+            }
+        });
+
+        function startBlinkingTitle(newTitle) {
+            let originalTitle = document.title;
+            let blinkInterval;
+            if (!document.hasFocus()) {
+                blinkInterval = setInterval(() => {
+                    document.title = document.title === originalTitle ? newTitle : originalTitle;
+                }, 1000);
+
+                window.addEventListener('focus', () => {
+                    clearInterval(blinkInterval);
+                    document.title = originalTitle;
+                }, { once: true });
+            }
+        }
+
+        function cleanOldMessages() {
+            const retentionPeriod = parseInt(localStorage.getItem('messageRetention') || '3600000');
+            if (retentionPeriod === 0) return;
+            const currentTime = Date.now();
+            const cutoffTime = currentTime - retentionPeriod;
+            database.ref('messages').once('value', (snapshot) => {
+                const messages = snapshot.val();
+                for (let key in messages) {
+                    if (messages[key].timestamp < cutoffTime) {
+                        database.ref('messages/' + key).remove();
+                        if (messages[key].file) {
+                            deleteFile(messages[key].file.name);
+                        }
+                    }
+                }
+            });
+        }
+        setInterval(cleanOldMessages, 10 * 60 * 1000);
+        cleanOldMessages();
+
+        document.getElementById('settingsButton').addEventListener('click', () => {
+            document.getElementById('settings-popup').style.display = 'block';
+        });
+
+        // Theme toggle in header
+        const themeToggle = document.getElementById('themeToggle');
+        if (themeToggle) {
+            themeToggle.addEventListener('click', () => {
+                const current = localStorage.getItem('theme') || 'light';
+                const next = current === 'light' ? 'dark' : 'light';
+                localStorage.setItem('theme', next);
+                applySettings();
+            });
+        }
+
+        function saveSettings() {
+            const disableBlur = document.getElementById('disableBlur').checked;
+            const messageRetention = document.getElementById('messageRetention').value;
+            const theme = document.getElementById('themeSelect').value;
+            const enableSound = document.getElementById('enableSound').checked;
+            const soundType = document.getElementById('soundSelect') ? document.getElementById('soundSelect').value : 'default';
+            const fontSize = document.getElementById('fontSize').value;
+            const previewLength = document.getElementById('previewLength').value;
+            localStorage.setItem('disableBlur', disableBlur);
+            localStorage.setItem('messageRetention', messageRetention);
+            localStorage.setItem('theme', theme);
+            localStorage.setItem('enableSound', enableSound);
+            localStorage.setItem('soundType', soundType);
+            localStorage.setItem('fontSize', fontSize);
+            localStorage.setItem('previewLength', previewLength);
+            applySettings();
+            closeSettingsPopup();
+        }
+
+        function loadSettings() {
+            const disableBlur = localStorage.getItem('disableBlur') === 'true';
+            const messageRetention = localStorage.getItem('messageRetention') || '3600000';
+            const theme = localStorage.getItem('theme') || 'light';
+            const enableSound = localStorage.getItem('enableSound') === 'true';
+            const soundType = localStorage.getItem('soundType') || 'default';
+            const fontSize = localStorage.getItem('fontSize') || 'medium';
+            const previewLength = localStorage.getItem('previewLength') || 'medium';
+            document.getElementById('disableBlur').checked = disableBlur;
+            document.getElementById('messageRetention').value = messageRetention;
+            document.getElementById('themeSelect').value = theme;
+            document.getElementById('enableSound').checked = enableSound;
+            if (document.getElementById('soundSelect')) {
+                document.getElementById('soundSelect').value = soundType;
+            }
+            document.getElementById('fontSize').value = fontSize;
+            document.getElementById('previewLength').value = previewLength;
+            applySettings();
+        }
+
+        function applySettings() {
+            const disableBlur = localStorage.getItem('disableBlur') === 'true';
+            const theme = localStorage.getItem('theme') || 'light';
+            const fontSize = localStorage.getItem('fontSize') || 'medium';
+            if (disableBlur) {
+                messages.classList.add('no-blur');
+            } else {
+                messages.classList.remove('no-blur');
+            }
+            document.documentElement.setAttribute('data-theme', theme);
+            messages.classList.remove('font-small', 'font-medium', 'font-large');
+            messages.classList.add(`font-${fontSize}`);
+        }
+
+        function closeSettingsPopup() {
+            document.getElementById('settings-popup').style.display = 'none';
+        }
+
+        const notesButton = document.getElementById('notesButton');
+        const notesPopup = document.getElementById('notes-popup');
+        const noteInput = document.getElementById('noteInput');
+        const notesList = document.getElementById('notes-list');
+
+        notesButton.addEventListener('click', () => {
+            notesPopup.style.display = 'block';
+            loadNotes();
+        });
+
+        function closeNotesPopup() {
+            notesPopup.style.display = 'none';
+            noteInput.value = '';
+        }
+
+        function saveNote() {
+            const noteText = noteInput.value.trim();
+            if (noteText) {
+                const newNote = {
+                    text: noteText,
+                    timestamp: firebase.database.ServerValue.TIMESTAMP,
+                    userId: userId
+                };
+                database.ref('notes').push(newNote)
+                    .then(() => {
+                        noteInput.value = '';
+                        loadNotes();
+                    })
+                    .catch(error => console.error("Lỗi khi lưu ghi chú:", error));
+            }
+        }
+
+        function loadNotes() {
+            notesList.innerHTML = '';
+            database.ref('notes').orderByChild('timestamp').once('value')
+                .then(snapshot => {
+                    const notes = [];
+                    snapshot.forEach(childSnapshot => {
+                        notes.push({
+                            id: childSnapshot.key,
+                            ...childSnapshot.val()
+                        });
+                    });
+                    notes.reverse().forEach(note => {
+                        const noteElement = document.createElement('div');
+                        noteElement.className = 'note-item';
+                        const noteText = document.createElement('div');
+                        noteText.className = 'note-text';
+                        noteText.textContent = note.text;
+                        const deleteButton = document.createElement('button');
+                        deleteButton.className = 'delete-note';
+                        deleteButton.innerHTML = '🗑️';
+                        deleteButton.onclick = () => deleteNote(note.id);
+                        noteElement.appendChild(noteText);
+                        noteElement.appendChild(deleteButton);
+                        notesList.appendChild(noteElement);
+                    });
+                })
+                .catch(error => console.error("Lỗi khi tải ghi chú:", error));
+        }
+
+        function deleteNote(noteId) {
+            database.ref('notes/' + noteId).remove()
+                .then(() => loadNotes())
+                .catch(error => console.error("Lỗi khi xóa ghi chú:", error));
+        }
+
+        window.addEventListener('click', (event) => {
+            if (event.target === notesPopup) {
+                closeNotesPopup();
+            }
+            if (event.target === document.getElementById('settings-popup')) {
+                closeSettingsPopup();
+            }
+        });
+    </script>
+    <script>
+        (function () {
+            function c() {
+                var b = a.contentDocument || a.contentWindow.document;
+                if (b) {
+                    var d = b.createElement('script');
+                    d.innerHTML = "window.__CF$cv$params={r:'934368efbf2ead83',t:'MTc0NTMwNjk2NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";
+                    b.getElementsByTagName('head')[0].appendChild(d)
+                }
+            }
+            if (document.body) {
+                var a = document.createElement('iframe');
+                a.height = 1;
+                a.width = 1;
+                a.style.position = 'absolute';
+                a.style.top = 0;
+                a.style.left = 0;
+                a.style.border = 'none';
+                a.style.visibility = 'hidden';
+                document.body.appendChild(a);
+                if ('loading' !== document.readyState) c();
+                else if (window.addEventListener) document.addEventListener('DOMContentLoaded', c);
+                else {
+                    var e = document.onreadystatechange || function () { };
+                    document.onreadystatechange = function (b) {
+                        e(b);
+                        'loading' !== document.readyState && (document.onreadystatechange = e, c())
+                    }
+                }
+            }
+        })();
+    </script>
+</body>
+
+</html>
